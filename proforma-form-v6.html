@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Создание Proforma Invoice</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 700px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: #2c3e50;
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            margin: 0;
+            font-size: 24px;
+            font-weight: 300;
+        }
+        
+        .header .proforma-number {
+            font-size: 36px;
+            font-weight: 700;
+            margin-top: 8px;
+            color: #3498db;
+        }
+        
+        .header .dates {
+            margin-top: 10px;
+            font-size: 14px;
+            color: #bdc3c7;
+        }
+        
+        .form-body {
+            padding: 25px;
+        }
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        
+        .form-row.single {
+            grid-template-columns: 1fr;
+        }
+        
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .form-group label {
+            font-weight: 600;
+            color: #34495e;
+            margin-bottom: 6px;
+            font-size: 13px;
+        }
+        
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            padding: 10px 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+        
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+        
+        .form-group input[readonly],
+        .form-group textarea[readonly] {
+            background: #f8f9fa;
+            color: #6c757d;
+        }
+        
+        .section-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #2c3e50;
+            margin: 25px 0 15px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #3498db;
+        }
+        
+        /* Client search */
+        .client-search-container {
+            position: relative;
+        }
+        
+        .client-dropdown {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border: 2px solid #3498db;
+            border-top: none;
+            border-radius: 0 0 8px 8px;
+            max-height: 200px;
+            overflow-y: auto;
+            z-index: 100;
+            display: none;
+        }
+        
+        .client-dropdown.active {
+            display: block;
+        }
+        
+        .client-option {
+            padding: 10px 12px;
+            cursor: pointer;
+            border-bottom: 1px solid #eee;
+            font-size: 14px;
+        }
+        
+        .client-option:hover {
+            background: #e8f4f8;
+        }
+        
+        /* Client warning */
+        .client-warning {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            color: #856404;
+            padding: 10px 15px;
+            border-radius: 8px;
+            margin-top: 10px;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+        
+        /* Bank details */
+        .bank-details {
+            background: #e8f4f8;
+            border-radius: 8px;
+            padding: 15px;
+            font-size: 13px;
+            color: #2c3e50;
+            line-height: 1.5;
+            white-space: pre-line;
+            min-height: 80px;
+        }
+        
+        /* Services */
+        .services-container {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+        
+        .service-row {
+            display: grid;
+            grid-template-columns: 2fr 80px 100px 100px 40px;
+            gap: 8px;
+            margin-bottom: 10px;
+            align-items: end;
+        }
+        
+        .service-row .form-group {
+            margin-bottom: 0;
+        }
+        
+        .service-row .form-group label {
+            font-size: 11px;
+        }
+        
+        .service-row input,
+        .service-row select {
+            padding: 8px 10px;
+            font-size: 13px;
+        }
+        
+        .btn-remove {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            width: 40px;
+            height: 38px;
+            cursor: pointer;
+            font-size: 18px;
+        }
+        
+        .btn-remove:hover {
+            background: #c0392b;
+        }
+        
+        .btn-add-service {
+            background: #27ae60;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        
+        .btn-add-service:hover {
+            background: #219a52;
+        }
+        
+        /* Total */
+        .total-section {
+            background: #2c3e50;
+            color: white;
+            padding: 15px 20px;
+            border-radius: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 20px 0;
+        }
+        
+        .total-amount {
+            font-size: 28px;
+            font-weight: 700;
+            color: #3498db;
+        }
+        
+        /* Submit */
+        .btn-submit {
+            width: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        
+        .btn-submit:hover {
+            transform: translateY(-2px);
+        }
+        
+        .btn-submit:disabled {
+            background: #bdc3c7;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        /* Loading */
+        .loading {
+            text-align: center;
+            padding: 50px;
+            color: #7f8c8d;
+        }
+        
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        
+        .modal.active {
+            display: flex;
+        }
+        
+        .modal-content {
+            background: white;
+            padding: 35px;
+            border-radius: 16px;
+            text-align: center;
+            max-width: 380px;
+        }
+        
+        .modal-content .success-icon {
+            font-size: 60px;
+            margin-bottom: 15px;
+        }
+        
+        .modal-content h2 {
+            color: #27ae60;
+            margin-bottom: 8px;
+        }
+        
+        .btn-new {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+            margin-top: 15px;
+        }
+        
+        .btn-download {
+            display: inline-block;
+            background: #27ae60;
+            color: white;
+            text-decoration: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+        
+        .btn-download:hover {
+            background: #219a52;
+        }
+        
+        .error-message {
+            background: #fee;
+            border: 1px solid #e74c3c;
+            color: #c0392b;
+            padding: 10px 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-size: 14px;
+        }
+        
+        @media (max-width: 600px) {
+            .form-row { grid-template-columns: 1fr; }
+            .service-row { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>PROFORMA INVOICE</h1>
+            <div class="proforma-number" id="proformaNumber">Loading...</div>
+            <div class="dates">
+                <span id="displayDate"></span> | Due: <span id="displayDueDate"></span>
+            </div>
+        </div>
+        
+        <div class="form-body">
+            <div class="loading" id="loadingIndicator">
+                <div class="spinner"></div>
+                Загрузка данных...
+            </div>
+            
+            <form id="proformaForm" style="display: none;">
+                <div class="error-message" id="errorMessage" style="display: none;"></div>
+                
+                <!-- Department & Currency -->
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Department</label>
+                        <select id="department" required>
+                            <option value="">-- Select --</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Currency *</label>
+                        <select id="currency" required>
+                            <option value="">-- Select --</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <!-- Client -->
+                <div class="section-title">👤 Client</div>
+                
+                <div class="form-row single">
+                    <div class="form-group client-search-container">
+                        <label>Client Name *</label>
+                        <input type="text" id="clientSearch" placeholder="Start typing client name..." autocomplete="off" required>
+                        <input type="hidden" id="clientName">
+                        <div class="client-dropdown" id="clientDropdown"></div>
+                    </div>
+                    <div class="client-warning" id="clientWarning" style="display: none;">
+                        ⚠️ Клиент не найден. Проверьте правильность вводимого имени.<br>
+                        Если это новый клиент, обратитесь в финдеп для внесения его в базу.
+                    </div>
+                </div>
+                
+                <div class="form-row single">
+                    <div class="form-group">
+                        <label>Address</label>
+                        <textarea id="clientAddress" rows="2" readonly></textarea>
+                    </div>
+                </div>
+                
+                <div class="form-row single">
+                    <div class="form-group">
+                        <label>Bank Details</label>
+                        <div class="bank-details" id="bankDetails">Select client and currency</div>
+                    </div>
+                </div>
+                
+                <!-- Services -->
+                <div class="section-title">📋 Services</div>
+                
+                <div class="services-container" id="servicesContainer"></div>
+                
+                <button type="button" class="btn-add-service" onclick="addServiceRow()">
+                    + Add Service
+                </button>
+                
+                <!-- Total -->
+                <div class="total-section">
+                    <span>TOTAL:</span>
+                    <span class="total-amount" id="totalAmount">0.00</span>
+                </div>
+                
+                <!-- Submit -->
+                <button type="submit" class="btn-submit" id="submitBtn">
+                    Create Proforma Invoice
+                </button>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Success Modal -->
+    <div class="modal" id="successModal">
+        <div class="modal-content">
+            <div class="success-icon">✅</div>
+            <h2>Proforma Created!</h2>
+            <p>Number: <strong id="createdNumber"></strong></p>
+            <a href="#" id="pdfLink" class="btn-download" target="_blank" style="display: none;">
+                📥 Download PDF
+            </a>
+            <br>
+            <button class="btn-new" onclick="location.reload()">Create New</button>
+        </div>
+    </div>
+
+    <script>
+        // ========================================
+        // CONFIGURATION
+        // ========================================
+        const CONFIG = {
+            INIT_URL: 'https://dreio.app.n8n.cloud/webhook/init-form',
+            CREATE_URL: 'https://dreio.app.n8n.cloud/webhook/create-proforma'
+        };
+
+        // ========================================
+        // GLOBAL DATA
+        // ========================================
+        let formData = {
+            previewNumber: null,
+            today: '',
+            dueDate: '',
+            clients: [],
+            banks: [],
+            services: [],
+            departments: [],
+            currencies: []
+        };
+
+        let serviceRowId = 0;
+
+        // ========================================
+        // INITIALIZATION
+        // ========================================
+        document.addEventListener('DOMContentLoaded', initForm);
+
+        async function initForm() {
+            try {
+                const response = await fetch(CONFIG.INIT_URL);
+                if (!response.ok) throw new Error('Network error');
+                
+                formData = await response.json();
+                
+                // Display preview number and dates
+                document.getElementById('proformaNumber').textContent = '#' + formData.previewNumber;
+                document.getElementById('displayDate').textContent = formData.today;
+                document.getElementById('displayDueDate').textContent = formData.dueDate;
+                
+                // Fill departments
+                const deptSelect = document.getElementById('department');
+                formData.departments.forEach(d => {
+                    const opt = document.createElement('option');
+                    opt.value = d;
+                    opt.textContent = d;
+                    deptSelect.appendChild(opt);
+                });
+                
+                // Fill currencies
+                const currSelect = document.getElementById('currency');
+                formData.currencies.forEach(c => {
+                    const opt = document.createElement('option');
+                    opt.value = c;
+                    opt.textContent = c;
+                    currSelect.appendChild(opt);
+                });
+                
+                // Add first service row
+                addServiceRow();
+                
+                // Show form
+                document.getElementById('loadingIndicator').style.display = 'none';
+                document.getElementById('proformaForm').style.display = 'block';
+                
+            } catch (error) {
+                console.error('Init error:', error);
+                document.getElementById('loadingIndicator').innerHTML = 
+                    '<div style="color: #e74c3c;">❌ Failed to load data<br><small>Check console for details</small></div>';
+            }
+        }
+
+        // ========================================
+        // CLIENT SEARCH
+        // ========================================
+        document.getElementById('clientSearch').addEventListener('input', function(e) {
+            const query = e.target.value.toLowerCase();
+            const dropdown = document.getElementById('clientDropdown');
+            
+            if (query.length < 1) {
+                dropdown.classList.remove('active');
+                return;
+            }
+            
+            // Filter clients (arch = false or undefined means active)
+            const filtered = formData.clients.filter(c => {
+                const isArchived = c.arch === true || c.arch === 'TRUE' || c.arch === 'true';
+                return !isArchived && c.name && c.name.toLowerCase().includes(query);
+            });
+            
+            // Get unique company names
+            const uniqueNames = [...new Set(filtered.map(c => c.name))];
+            
+            if (uniqueNames.length === 0) {
+                dropdown.classList.remove('active');
+                return;
+            }
+            
+            dropdown.innerHTML = uniqueNames.slice(0, 15).map((name, i) => `
+                <div class="client-option" data-index="${i}" data-name="${encodeURIComponent(name)}">
+                    ${escapeHtml(name)}
+                </div>
+            `).join('');
+            
+            // Add click handlers
+            dropdown.querySelectorAll('.client-option').forEach(el => {
+                el.addEventListener('click', function() {
+                    selectClient(decodeURIComponent(this.dataset.name));
+                });
+            });
+            
+            dropdown.classList.add('active');
+        });
+
+        document.getElementById('clientSearch').addEventListener('blur', function() {
+            setTimeout(() => {
+                document.getElementById('clientDropdown').classList.remove('active');
+                
+                // Validate client
+                const inputValue = document.getElementById('clientSearch').value.trim();
+                const clientWarning = document.getElementById('clientWarning');
+                
+                if (inputValue) {
+                    const uniqueNames = [...new Set(formData.clients.map(c => c.name))];
+                    const found = uniqueNames.some(name => name.toLowerCase() === inputValue.toLowerCase());
+                    
+                    if (!found) {
+                        clientWarning.style.display = 'block';
+                        document.getElementById('clientName').value = ''; // Clear hidden field
+                    } else {
+                        clientWarning.style.display = 'none';
+                        // Set exact name from database
+                        const exactName = uniqueNames.find(name => name.toLowerCase() === inputValue.toLowerCase());
+                        document.getElementById('clientName').value = exactName;
+                        document.getElementById('clientSearch').value = exactName;
+                    }
+                } else {
+                    clientWarning.style.display = 'none';
+                }
+            }, 300);
+        });
+
+        function selectClient(name) {
+            document.getElementById('clientSearch').value = name;
+            document.getElementById('clientName').value = name;
+            document.getElementById('clientDropdown').classList.remove('active');
+            document.getElementById('clientWarning').style.display = 'none';
+            
+            // Find first record for this client (any currency) to get address
+            const client = formData.clients.find(c => c.name === name);
+            if (client) {
+                document.getElementById('clientAddress').value = client.address || '';
+            }
+            
+            updateBankDetails();
+        }
+
+        // ========================================
+        // BANK DETAILS
+        // ========================================
+        document.getElementById('currency').addEventListener('change', updateBankDetails);
+
+        function updateBankDetails() {
+            const clientName = document.getElementById('clientName').value;
+            const currency = document.getElementById('currency').value;
+            const bankDiv = document.getElementById('bankDetails');
+            
+            if (!clientName || !currency) {
+                bankDiv.textContent = 'Select client and currency';
+                return;
+            }
+            
+            // Find matching client record
+            const isArchived = (c) => c.arch === true || c.arch === 'TRUE' || c.arch === 'true';
+            
+            const client = formData.clients.find(c => 
+                c.name === clientName && 
+                c.currency === currency && 
+                !isArchived(c)
+            );
+            
+            if (client && client.bankDetails) {
+                bankDiv.textContent = client.bankDetails;
+            } else {
+                bankDiv.textContent = 'No bank details found for this client + currency combination';
+            }
+        }
+
+        // ========================================
+        // SERVICES
+        // ========================================
+        function addServiceRow() {
+            const container = document.getElementById('servicesContainer');
+            const id = serviceRowId++;
+            
+            const serviceOptions = formData.services
+                .map(s => `<option value="${escapeHtml(s.name)}">${escapeHtml(s.name)}</option>`)
+                .join('');
+            
+            const row = document.createElement('div');
+            row.className = 'service-row';
+            row.id = `service_${id}`;
+            row.innerHTML = `
+                <div class="form-group">
+                    <label>Service</label>
+                    <select id="svc_${id}" required>
+                        <option value="">-- Select --</option>
+                        ${serviceOptions}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Qty</label>
+                    <input type="number" id="qty_${id}" min="1" value="1" oninput="calcTotal()">
+                </div>
+                <div class="form-group">
+                    <label>Price</label>
+                    <input type="number" id="price_${id}" min="0" step="0.01" value="0" oninput="calcTotal()">
+                </div>
+                <div class="form-group">
+                    <label>Amount</label>
+                    <input type="text" id="amt_${id}" readonly value="0.00">
+                </div>
+                <button type="button" class="btn-remove" onclick="removeService(${id})">×</button>
+            `;
+            
+            container.appendChild(row);
+            calcTotal();
+        }
+
+        function removeService(id) {
+            document.getElementById(`service_${id}`)?.remove();
+            if (document.getElementById('servicesContainer').children.length === 0) {
+                addServiceRow();
+            }
+            calcTotal();
+        }
+
+        function calcTotal() {
+            const rows = document.querySelectorAll('.service-row');
+            let total = 0;
+            const currency = document.getElementById('currency').value || '';
+            
+            rows.forEach(row => {
+                const id = row.id.split('_')[1];
+                const qty = parseFloat(document.getElementById(`qty_${id}`).value) || 0;
+                const price = parseFloat(document.getElementById(`price_${id}`).value) || 0;
+                const amount = qty * price;
+                document.getElementById(`amt_${id}`).value = amount.toFixed(2);
+                total += amount;
+            });
+            
+            document.getElementById('totalAmount').textContent = `${currency} ${total.toFixed(2)}`;
+        }
+
+        // ========================================
+        // FORM SUBMISSION
+        // ========================================
+        document.getElementById('proformaForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const errorDiv = document.getElementById('errorMessage');
+            errorDiv.style.display = 'none';
+            
+            const clientName = document.getElementById('clientName').value;
+            const currency = document.getElementById('currency').value;
+            
+            if (!clientName) {
+                errorDiv.textContent = 'Please select a client from the list';
+                errorDiv.style.display = 'block';
+                document.getElementById('clientSearch').focus();
+                return;
+            }
+            
+            // Double-check client exists
+            const uniqueNames = [...new Set(formData.clients.map(c => c.name))];
+            if (!uniqueNames.includes(clientName)) {
+                errorDiv.textContent = 'Client not found in database. Please select from the list.';
+                errorDiv.style.display = 'block';
+                return;
+            }
+            
+            if (!currency) {
+                errorDiv.textContent = 'Please select a currency';
+                errorDiv.style.display = 'block';
+                return;
+            }
+            
+            // Collect services
+            const services = [];
+            const rows = document.querySelectorAll('.service-row');
+            
+            for (const row of rows) {
+                const id = row.id.split('_')[1];
+                const service = document.getElementById(`svc_${id}`).value;
+                const qty = parseFloat(document.getElementById(`qty_${id}`).value) || 0;
+                const price = parseFloat(document.getElementById(`price_${id}`).value) || 0;
+                
+                if (!service) {
+                    errorDiv.textContent = 'Please select a service for all rows';
+                    errorDiv.style.display = 'block';
+                    return;
+                }
+                
+                if (qty <= 0) {
+                    errorDiv.textContent = 'Quantity must be greater than 0';
+                    errorDiv.style.display = 'block';
+                    return;
+                }
+                
+                services.push({
+                    service: service,
+                    qty: qty,
+                    price: price
+                });
+            }
+            
+            // Prepare payload
+            const payload = {
+                client: clientName,
+                currency: currency,
+                department: document.getElementById('department').value,
+                services: services
+            };
+            
+            // Submit
+            const btn = document.getElementById('submitBtn');
+            btn.disabled = true;
+            btn.textContent = 'Creating...';
+            
+            try {
+                const response = await fetch(CONFIG.CREATE_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                const result = await response.json();
+                
+                if (result.status === 'ok' || result.success || result.proformaNumber) {
+                    document.getElementById('createdNumber').textContent = '#' + (result.proformaNumber || formData.previewNumber);
+                    
+                    // Show PDF link if available
+                    const pdfLink = document.getElementById('pdfLink');
+                    if (result.pdfUrl) {
+                        pdfLink.href = result.pdfUrl;
+                        pdfLink.style.display = 'inline-block';
+                    } else {
+                        pdfLink.style.display = 'none';
+                    }
+                    
+                    document.getElementById('successModal').classList.add('active');
+                } else {
+                    throw new Error(result.error || result.errors?.join(', ') || 'Unknown error');
+                }
+                
+            } catch (error) {
+                console.error('Submit error:', error);
+                errorDiv.textContent = 'Error: ' + error.message;
+                errorDiv.style.display = 'block';
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Create Proforma Invoice';
+            }
+        });
+
+        // ========================================
+        // HELPERS
+        // ========================================
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text || '';
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
